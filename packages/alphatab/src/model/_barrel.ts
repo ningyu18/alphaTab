@@ -40,6 +40,7 @@ export { MasterBar, BeamingRules } from '@coderline/alphatab/model/MasterBar';
 export { MusicFontSymbol } from '@coderline/alphatab/model/MusicFontSymbol';
 export { Note, NoteSubElement, NoteStyle } from '@coderline/alphatab/model/Note';
 export { NoteAccidentalMode } from '@coderline/alphatab/model/NoteAccidentalMode';
+export { NoteHeadScheme } from '@coderline/alphatab/model/NoteHeadScheme';
 export { NoteOrnament } from '@coderline/alphatab/model/NoteOrnament';
 export { Ottavia } from '@coderline/alphatab/model/Ottavia';
 export { PickStroke } from '@coderline/alphatab/model/PickStroke';

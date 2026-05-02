@@ -283,6 +283,20 @@ export class RenderingResources {
     public numberedNotationGraceFont: Font = new Font(RenderingResources._sansFont, 14, FontStyle.Plain);
 
     /**
+     * The font to use for displaying the pitch-name letter inside noteheads
+     * when `Staff.noteHeadScheme` is set to `PitchNames`.
+     * @defaultValue `9px Arial, sans-serif`
+     */
+    public noteNameFont: Font = new Font(RenderingResources._sansFont, 9, FontStyle.Plain, FontWeight.Bold);
+
+    /**
+     * The font to use for displaying the pitch-name letter inside grace noteheads
+     * when `Staff.noteHeadScheme` is set to `PitchNames`.
+     * @defaultValue `6px Arial, sans-serif`
+     */
+    public noteNameGraceFont: Font = new Font(RenderingResources._sansFont, 6, FontStyle.Plain, FontWeight.Bold);
+
+    /**
      * The font to use for displaying the guitar tablature numbers in the music sheet.
      * @defaultValue `13px Arial, sans-serif`
      * @since 0.9.6

@@ -1,5 +1,6 @@
 import type { Bar } from '@coderline/alphatab/model/Bar';
 import type { Chord } from '@coderline/alphatab/model/Chord';
+import { NoteHeadScheme } from '@coderline/alphatab/model/NoteHeadScheme';
 import type { Track } from '@coderline/alphatab/model/Track';
 import { Tuning } from '@coderline/alphatab/model/Tuning';
 import type { Settings } from '@coderline/alphatab/Settings';
@@ -110,6 +111,12 @@ export class Staff {
      * For some percussion instruments this number might vary.
      */
     public standardNotationLineCount: number = Staff.DefaultStandardNotationLineCount;
+
+    /**
+     * Gets or sets the notehead rendering scheme used on the standard notation staff.
+     * Only takes effect when {@link showStandardNotation} is `true`.
+     */
+    public noteHeadScheme: NoteHeadScheme = NoteHeadScheme.Normal;
 
     private _filledVoices:Set<number> = new Set<number>([0]);
 

@@ -10,6 +10,7 @@ import { ChordSerializer } from "@coderline/alphatab/generated/model/ChordSerial
 import { TuningSerializer } from "@coderline/alphatab/generated/model/TuningSerializer";
 import { Bar } from "@coderline/alphatab/model/Bar";
 import { Chord } from "@coderline/alphatab/model/Chord";
+import { NoteHeadScheme } from "@coderline/alphatab/model/NoteHeadScheme";
 /**
  * @internal
  */
@@ -43,6 +44,7 @@ export class StaffSerializer {
         o.set("showstandardnotation", obj.showStandardNotation);
         o.set("ispercussion", obj.isPercussion);
         o.set("standardnotationlinecount", obj.standardNotationLineCount);
+        o.set("noteheadscheme", obj.noteHeadScheme as number);
         return o;
     }
     public static setProperty(obj: Staff, property: string, v: unknown): boolean {
@@ -92,6 +94,9 @@ export class StaffSerializer {
                 return true;
             case "standardnotationlinecount":
                 obj.standardNotationLineCount = v! as number;
+                return true;
+            case "noteheadscheme":
+                obj.noteHeadScheme = JsonHelper.parseEnum<NoteHeadScheme>(v, NoteHeadScheme)!;
                 return true;
         }
         return false;

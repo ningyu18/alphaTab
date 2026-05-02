@@ -500,14 +500,16 @@ export abstract class ScoreNoteChordGlyphBase extends Glyph {
                 // shift left/right according to stem position or glyph size
                 else if (leftOfStem) {
                     // stem-up is the offset on the right side of the notehead
-                    if (smufl.stemUp.has(info.glyph.symbol)) {
+                    const smuflWidth = smufl.glyphWidths.get(info.glyph.symbol)! * scale;
+                    if (smufl.stemUp.has(info.glyph.symbol) && info.glyph.width <= smuflWidth + 0.5) {
                         info.glyph.x -= smufl.stemUp.get(info.glyph.symbol)!.x * scale;
                     } else {
-                        info.glyph.x -= smufl.glyphWidths.get(info.glyph.symbol)! * scale;
+                        info.glyph.x -= info.glyph.width;
                     }
                 } else {
                     // stem-down is the offset on the left side of the notehead
-                    if (smufl.stemDown.has(info.glyph.symbol)) {
+                    const smuflWidth = smufl.glyphWidths.get(info.glyph.symbol)! * scale;
+                    if (smufl.stemDown.has(info.glyph.symbol) && info.glyph.width <= smuflWidth + 0.5) {
                         info.glyph.x += smufl.stemDown.get(info.glyph.symbol)!.x * scale;
                     }
                 }

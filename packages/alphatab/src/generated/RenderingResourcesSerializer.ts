@@ -35,6 +35,8 @@ export class RenderingResourcesSerializer {
         }
         o.set("numberednotationfont", Font.toJson(obj.numberedNotationFont)!);
         o.set("numberednotationgracefont", Font.toJson(obj.numberedNotationGraceFont)!);
+        o.set("notenamefont", Font.toJson(obj.noteNameFont)!);
+        o.set("notenamegracefont", Font.toJson(obj.noteNameGraceFont)!);
         o.set("tablaturefont", Font.toJson(obj.tablatureFont)!);
         o.set("gracefont", Font.toJson(obj.graceFont)!);
         o.set("stafflinecolor", Color.toJson(obj.staffLineColor)!);
@@ -60,6 +62,12 @@ export class RenderingResourcesSerializer {
                 return true;
             case "numberednotationgracefont":
                 obj.numberedNotationGraceFont = Font.fromJson(v)!;
+                return true;
+            case "notenamefont":
+                obj.noteNameFont = Font.fromJson(v)!;
+                return true;
+            case "notenamegracefont":
+                obj.noteNameGraceFont = Font.fromJson(v)!;
                 return true;
             case "tablaturefont":
                 obj.tablatureFont = Font.fromJson(v)!;

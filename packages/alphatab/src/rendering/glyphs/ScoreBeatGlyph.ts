@@ -22,7 +22,9 @@ import { GhostNoteContainerGlyph } from '@coderline/alphatab/rendering/glyphs/Gh
 import { GlyphGroup } from '@coderline/alphatab/rendering/glyphs/GlyphGroup';
 import { GuitarGolpeGlyph } from '@coderline/alphatab/rendering/glyphs/GuitarGolpeGlyph';
 import { NoteHeadGlyph, type NoteHeadGlyphBase } from '@coderline/alphatab/rendering/glyphs/NoteHeadGlyph';
+import { NoteHeadScheme } from '@coderline/alphatab/model/NoteHeadScheme';
 import { PercussionNoteHeadGlyph } from '@coderline/alphatab/rendering/glyphs/PercussionNoteHeadGlyph';
+import { PitchNameNoteHeadGlyph } from '@coderline/alphatab/rendering/glyphs/PitchNameNoteHeadGlyph';
 import { PickStrokeGlyph } from '@coderline/alphatab/rendering/glyphs/PickStrokeGlyph';
 import { PictEdgeOfCymbalGlyph } from '@coderline/alphatab/rendering/glyphs/PictEdgeOfCymbalGlyph';
 import { ScoreNoteChordGlyph } from '@coderline/alphatab/rendering/glyphs/ScoreNoteChordGlyph';
@@ -382,6 +384,10 @@ export class ScoreBeatGlyph extends BeatOnNoteGlyphBase {
         }
         if (n.harmonicType === HarmonicType.Natural) {
             return new DiamondNoteHeadGlyph(0, 0, n.beat.duration, isGrace);
+        }
+
+        if (n.beat.voice.bar.staff.noteHeadScheme === NoteHeadScheme.PitchNames) {
+            return new PitchNameNoteHeadGlyph(0, 0, n, isGrace);
         }
 
         return new NoteHeadGlyph(0, 0, n.beat.duration, isGrace);

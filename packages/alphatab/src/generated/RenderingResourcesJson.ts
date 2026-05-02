@@ -80,6 +80,18 @@ export interface RenderingResourcesJson {
      */
     numberedNotationGraceFont?: FontJson;
     /**
+     * The font to use for displaying the pitch-name letter inside noteheads
+     * when `Staff.noteHeadScheme` is set to `PitchNames`.
+     * @defaultValue `9px Arial, sans-serif`
+     */
+    noteNameFont?: FontJson;
+    /**
+     * The font to use for displaying the pitch-name letter inside grace noteheads
+     * when `Staff.noteHeadScheme` is set to `PitchNames`.
+     * @defaultValue `6px Arial, sans-serif`
+     */
+    noteNameGraceFont?: FontJson;
+    /**
      * The font to use for displaying the guitar tablature numbers in the music sheet.
      * @defaultValue `13px Arial, sans-serif`
      * @since 0.9.6

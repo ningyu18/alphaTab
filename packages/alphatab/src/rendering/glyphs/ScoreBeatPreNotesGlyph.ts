@@ -6,6 +6,7 @@ import { BrushType } from '@coderline/alphatab/model/BrushType';
 import { GraceType } from '@coderline/alphatab/model/GraceType';
 import { HarmonicType } from '@coderline/alphatab/model/HarmonicType';
 import { type Note, NoteSubElement } from '@coderline/alphatab/model/Note';
+import { NoteHeadScheme } from '@coderline/alphatab/model/NoteHeadScheme';
 import { SlideInType } from '@coderline/alphatab/model/SlideInType';
 import { WhammyType } from '@coderline/alphatab/model/WhammyType';
 import { AccidentalGlyph } from '@coderline/alphatab/rendering/glyphs/AccidentalGlyph';
@@ -200,7 +201,15 @@ export class ScoreBeatPreNotesGlyph extends BeatGlyphBase {
         const isGrace: boolean = this.container.beat.graceType !== GraceType.None;
         const color = ElementStyleHelper.noteColor(sr.resources, NoteSubElement.StandardNotationAccidentals, n);
         const graceScale = isGrace ? EngravingSettings.GraceScale : 1;
-        if (accidental !== AccidentalType.None) {
+        // When the staff renders pitch names inside noteheads, the accidental is drawn
+        // inside the head; suppress the in-front glyph but keep the accidental registration above.
+        const suppressAccidentalGlyph =
+            n.beat.voice.bar.staff.noteHeadScheme === NoteHeadScheme.PitchNames &&
+            n.beat.voice.bar.staff.showStandardNotation &&
+            !n.beat.voice.bar.staff.isPercussion &&
+            !n.isDead &&
+            n.harmonicType !== HarmonicType.Natural;
+        if (accidental !== AccidentalType.None && !suppressAccidentalGlyph) {
             const g = new AccidentalGlyph(0, sr.getScoreY(noteSteps), accidental, graceScale);
             g.colorOverride = color;
             g.renderer = this.renderer;
