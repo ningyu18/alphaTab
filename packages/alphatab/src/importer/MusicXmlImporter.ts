@@ -222,11 +222,70 @@ export class MusicXmlImporter extends ScoreImporter {
         this._score.stylesheet.hideDynamics = true;
 
         this._parseDom(dom);
+        this._buildSystemsLayoutFromLineBreaks();
         ModelUtils.consolidate(this._score);
         this._score.finish(this.settings);
         this._score.rebuildRepeatGroups();
 
         return this._score;
+    }
+
+    /**
+     * Converts line break information from MusicXML `<print new-system="yes"/>` into
+     * the `systemsLayout` arrays used by the layout engine for `UseModelLayout` and `Parchment` modes.
+     *
+     * MusicXML stores line breaks as a set of bar indices where new systems start (via `track.lineBreaks`).
+     * The layout engine expects an array of bars-per-system counts (via `track.systemsLayout`).
+     * Without this conversion, `UseModelLayout` mode falls back to `defaultSystemsLayout` (3 bars per system)
+     * and ignores the line breaks embedded in the MusicXML file.
+     */
+    private _buildSystemsLayoutFromLineBreaks(): void {
+        const totalBars = this._score.masterBars.length;
+        if (totalBars === 0) {
+            return;
+        }
+
+        let scoreSystemsLayout: number[] | null = null;
+
+        for (const track of this._score.tracks) {
+            if (!track.lineBreaks || track.lineBreaks.size === 0) {
+                continue;
+            }
+
+            // already has an explicit systems layout, don't overwrite
+            if (track.systemsLayout.length > 0) {
+                continue;
+            }
+
+            const sortedBreaks: number[] = Array.from(track.lineBreaks).sort((a, b) => a - b);
+            const layout: number[] = [];
+
+            let previousBreak = 0;
+            for (const breakIndex of sortedBreaks) {
+                if (breakIndex > previousBreak && breakIndex <= totalBars) {
+                    layout.push(breakIndex - previousBreak);
+                    previousBreak = breakIndex;
+                }
+            }
+
+            // remaining bars after the last break
+            if (previousBreak < totalBars) {
+                layout.push(totalBars - previousBreak);
+            }
+
+            if (layout.length > 0) {
+                track.systemsLayout = layout;
+
+                // use the first track's layout as the score-level layout for multi-track rendering
+                if (scoreSystemsLayout === null) {
+                    scoreSystemsLayout = layout;
+                }
+            }
+        }
+
+        if (scoreSystemsLayout !== null && this._score.systemsLayout.length === 0) {
+            this._score.systemsLayout = scoreSystemsLayout;
+        }
     }
 
     private _extractMusicXml(): string {

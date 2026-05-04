@@ -320,4 +320,23 @@ describe('MusicXmlImporterTests', () => {
             expect(score.tracks[1].staves[0].bars[3].barNumberDisplay).to.equal(BarNumberDisplay.Hide);
         });
     });
+
+    it('systems-layout-from-line-breaks', async () => {
+        const score = await MusicXmlImporterTestHelper.loadFile(
+            'test-data/musicxml3/systems-layout.musicxml'
+        );
+
+        // 8 bars total with new-system="yes" on bar 5 (index 4)
+        expect(score.masterBars.length).to.equal(8);
+
+        // lineBreaks should contain bar index 4 (where new-system is set)
+        expect(score.tracks[0].lineBreaks).to.not.be.undefined;
+        expect(score.tracks[0].lineBreaks!.has(4)).to.be.true;
+
+        // systemsLayout should be [4, 4]: 4 bars in first system, 4 bars in second
+        expect(score.tracks[0].systemsLayout).to.deep.equal([4, 4]);
+
+        // score-level layout should also be populated for multi-track rendering
+        expect(score.systemsLayout).to.deep.equal([4, 4]);
+    });
 });
