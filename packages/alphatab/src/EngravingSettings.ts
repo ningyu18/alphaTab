@@ -59,6 +59,11 @@ export class EngravingSettings {
     public static readonly GraceScale: number = 0.75;
 
     /**
+     * The scale of clefs changing within a bar (relative to the clef at the bar start).
+     */
+    public static readonly MidBarClefScale: number = 0.75;
+
+    /**
      * A {@link EngravingSettings} copy filled with the settings of the Bravura font used by default in alphaTab.
      */
     public static get bravuraDefaults() {

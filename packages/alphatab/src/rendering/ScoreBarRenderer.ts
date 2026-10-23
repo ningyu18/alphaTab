@@ -1,5 +1,5 @@
 import { AccidentalType } from '@coderline/alphatab/model/AccidentalType';
-import { type Bar, BarSubElement } from '@coderline/alphatab/model/Bar';
+import { type Bar, type BarClefChange, BarSubElement } from '@coderline/alphatab/model/Bar';
 import { type Beat, BeatSubElement } from '@coderline/alphatab/model/Beat';
 import { Clef } from '@coderline/alphatab/model/Clef';
 import { GraceType } from '@coderline/alphatab/model/GraceType';
@@ -176,36 +176,25 @@ export class ScoreBarRenderer extends LineBarRenderer {
     protected override createLinePreBeatGlyphs(): void {
         // Clef
         let hasClef = false;
+        const previousBar = this.bar.previousBar;
+        const previousChange =
+            this.isFirstOfStaff || !previousBar ? null : ScoreBarRenderer._getDisplayedEndClefChange(previousBar);
+        const previousClef = previousChange ? previousChange.clef : previousBar?.clef;
+        const previousClefOttava = previousChange ? previousChange.clefOttava : previousBar?.clefOttava;
         if (
             this.isFirstOfStaff ||
-            this.bar.clef !== this.bar.previousBar!.clef ||
-            this.bar.clefOttava !== this.bar.previousBar!.clefOttava
+            this.bar.clef !== previousClef ||
+            this.bar.clefOttava !== previousClefOttava
         ) {
             // SMUFL: Clefs should be positioned such that the pitch the clef refers to is on the baseline
             // (e.g. the F clef is placed such that the upper dot is above and the lower dot below the baseline).
             // If a clef does not refer specifically to a pitch, its y=0 should coincide with the center staff line on a five-line staff, or the visual center for staves with more or fewer than five lines (e.g. tablature staves).
 
-            let offset = 0;
-            switch (this.bar.clef) {
-                case Clef.Neutral:
-                    offset = this.bar.staff.standardNotationLineCount - 1;
-                    break;
-                case Clef.F4:
-                    offset = 2;
-                    break;
-                case Clef.C3:
-                    offset = 4;
-                    break;
-                case Clef.C4:
-                    offset = 2;
-                    break;
-                case Clef.G2:
-                    offset = 6;
-                    break;
-            }
             this.createStartSpacing();
 
-            this.addPreBeatGlyph(new ClefGlyph(0, this.getScoreY(offset), this.bar.clef, this.bar.clefOttava));
+            this.addPreBeatGlyph(
+                new ClefGlyph(0, this.getClefY(this.bar.clef), this.bar.clef, this.bar.clefOttava)
+            );
             this.addPreBeatGlyph(new SpacingGlyph(0, 0, this.smuflMetrics.preBeatGlyphSpacing));
             hasClef = true;
         }
@@ -325,6 +314,80 @@ export class ScoreBarRenderer extends LineBarRenderer {
             )
         );
         this.addPreBeatGlyph(new SpacingGlyph(0, 0, this.smuflMetrics.preBeatGlyphSpacing));
+    }
+
+    /**
+     * Gets the y position at which a clef glyph has to be placed.
+     */
+    public getClefY(clef: Clef): number {
+        let offset = 0;
+        switch (clef) {
+            case Clef.Neutral:
+                offset = this.bar.staff.standardNotationLineCount - 1;
+                break;
+            case Clef.F4:
+                offset = 2;
+                break;
+            case Clef.C3:
+                offset = 4;
+                break;
+            case Clef.C4:
+                offset = 2;
+                break;
+            case Clef.G2:
+                offset = 6;
+                break;
+        }
+        return this.getScoreY(offset);
+    }
+
+    /**
+     * Gets the mid-bar clef change which is displayed in front of the given beat (if any).
+     * A change is displayed once, in front of the earliest beat (across all voices) starting at or after it.
+     */
+    public getClefChangeBeforeBeat(beat: Beat): BarClefChange | null {
+        const bar = beat.voice.bar;
+        if (beat.isEmpty) {
+            return null;
+        }
+        for (const change of bar.clefChanges) {
+            if (ScoreBarRenderer._getFirstBeatAtOrAfter(bar, change.displayStart) === beat) {
+                return change;
+            }
+        }
+        return null;
+    }
+
+    private static _getFirstBeatAtOrAfter(bar: Bar, displayStart: number): Beat | null {
+        let result: Beat | null = null;
+        for (const voice of bar.voices) {
+            if (voice.isEmpty) {
+                continue;
+            }
+            for (const b of voice.beats) {
+                if (!b.isEmpty && b.displayStart >= displayStart) {
+                    if (!result || b.displayStart < result.displayStart) {
+                        result = b;
+                    }
+                    break;
+                }
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Gets the last clef change which is displayed within the bar (null if the bar clef stays visible until the end).
+     * Changes at the very end of a bar have no beat to be displayed at, they show at the start of the next bar instead.
+     */
+    private static _getDisplayedEndClefChange(bar: Bar): BarClefChange | null {
+        for (let i = bar.clefChanges.length - 1; i >= 0; i--) {
+            const change = bar.clefChanges[i];
+            if (ScoreBarRenderer._getFirstBeatAtOrAfter(bar, change.displayStart) !== null) {
+                return change;
+            }
+        }
+        return null;
     }
 
     protected override createVoiceGlyphs(v: Voice): void {

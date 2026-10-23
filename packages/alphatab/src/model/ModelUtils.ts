@@ -620,8 +620,8 @@ export class ModelUtils {
                     staff.addBar(bar);
                     const previousBar = bar.previousBar;
                     if (previousBar) {
-                        bar.clef = previousBar.clef;
-                        bar.clefOttava = previousBar.clefOttava;
+                        bar.clef = previousBar.endClef;
+                        bar.clefOttava = previousBar.endClefOttava;
                         bar.keySignature = bar.previousBar!.keySignature;
                         bar.keySignatureType = bar.previousBar!.keySignatureType;
                     }

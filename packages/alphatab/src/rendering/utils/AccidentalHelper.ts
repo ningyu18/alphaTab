@@ -123,7 +123,7 @@ export class AccidentalHelper {
             steps = AccidentalHelper.getPercussionSteps(note);
         } else {
             const spelling = ModelUtils.resolveSpelling(bar.keySignature, noteValue, note.accidentalMode);
-            steps = AccidentalHelper.calculateNoteSteps(bar.clef, spelling);
+            steps = AccidentalHelper.calculateNoteSteps(bar.getClefAt(note.beat.displayStart), spelling);
         }
         return steps;
     }
@@ -145,7 +145,7 @@ export class AccidentalHelper {
         } else {
             const accidentalMode = note ? note.accidentalMode : NoteAccidentalMode.Default;
             const spelling = ModelUtils.resolveSpelling(this._bar.keySignature, noteValue, accidentalMode);
-            steps = AccidentalHelper.calculateNoteSteps(this._bar.clef, spelling);
+            steps = AccidentalHelper.calculateNoteSteps(this._bar.getClefAt(relatedBeat.displayStart), spelling);
 
             const currentAccidentalOffset = this._registeredAccidentals.has(steps)
                 ? this._registeredAccidentals.get(steps)!

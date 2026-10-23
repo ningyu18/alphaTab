@@ -5,11 +5,13 @@
 // </auto-generated>
 import { Bar } from "@coderline/alphatab/model/Bar";
 import { JsonHelper } from "@coderline/alphatab/io/JsonHelper";
+import { BarClefChangeSerializer } from "@coderline/alphatab/generated/model/BarClefChangeSerializer";
 import { VoiceSerializer } from "@coderline/alphatab/generated/model/VoiceSerializer";
 import { SustainPedalMarkerSerializer } from "@coderline/alphatab/generated/model/SustainPedalMarkerSerializer";
 import { BarStyleSerializer } from "@coderline/alphatab/generated/model/BarStyleSerializer";
 import { Clef } from "@coderline/alphatab/model/Clef";
 import { Ottavia } from "@coderline/alphatab/model/Ottavia";
+import { BarClefChange } from "@coderline/alphatab/model/Bar";
 import { Voice } from "@coderline/alphatab/model/Voice";
 import { SimileMark } from "@coderline/alphatab/model/SimileMark";
 import { SustainPedalMarker } from "@coderline/alphatab/model/Bar";
@@ -36,6 +38,7 @@ export class BarSerializer {
         o.set("id", obj.id);
         o.set("clef", obj.clef as number);
         o.set("clefottava", obj.clefOttava as number);
+        o.set("clefchanges", obj.clefChanges.map(i => BarClefChangeSerializer.toJson(i)));
         o.set("voices", obj.voices.map(i => VoiceSerializer.toJson(i)));
         o.set("similemark", obj.simileMark as number);
         o.set("displayscale", obj.displayScale);
@@ -61,6 +64,14 @@ export class BarSerializer {
                 return true;
             case "clefottava":
                 obj.clefOttava = JsonHelper.parseEnum<Ottavia>(v, Ottavia)!;
+                return true;
+            case "clefchanges":
+                obj.clefChanges = [];
+                for (const o of (v as (Map<string, unknown> | null)[])) {
+                    const i = new BarClefChange();
+                    BarClefChangeSerializer.fromJson(i, o);
+                    obj.clefChanges.push(i);
+                }
                 return true;
             case "voices":
                 obj.voices = [];

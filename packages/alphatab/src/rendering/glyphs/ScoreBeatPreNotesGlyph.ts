@@ -10,6 +10,7 @@ import { NoteHeadScheme } from '@coderline/alphatab/model/NoteHeadScheme';
 import { SlideInType } from '@coderline/alphatab/model/SlideInType';
 import { WhammyType } from '@coderline/alphatab/model/WhammyType';
 import { AccidentalGlyph } from '@coderline/alphatab/rendering/glyphs/AccidentalGlyph';
+import { ClefGlyph } from '@coderline/alphatab/rendering/glyphs/ClefGlyph';
 import { AccidentalGroupGlyph } from '@coderline/alphatab/rendering/glyphs/AccidentalGroupGlyph';
 import { BeatGlyphBase } from '@coderline/alphatab/rendering/glyphs/BeatGlyphBase';
 import { BendNoteHeadGroupGlyph } from '@coderline/alphatab/rendering/glyphs/BendNoteHeadGroupGlyph';
@@ -40,10 +41,23 @@ export class ScoreBeatPreNotesGlyph extends BeatGlyphBase {
     }
 
     public override doLayout(): void {
+        this._createClefChangeGlyph();
         if (!this.container.beat.isRest) {
             this._createGlyphs();
         }
         super.doLayout();
+    }
+
+    private _createClefChangeGlyph() {
+        const sr = this.renderer as ScoreBarRenderer;
+        const change = sr.getClefChangeBeforeBeat(this.container.beat);
+        if (!change) {
+            return;
+        }
+        this.addNormal(
+            new ClefGlyph(0, sr.getClefY(change.clef), change.clef, change.clefOttava, EngravingSettings.MidBarClefScale)
+        );
+        this.addNormal(new SpacingGlyph(0, 0, this.renderer.smuflMetrics.preBeatGlyphSpacing));
     }
 
     private _createGlyphs() {

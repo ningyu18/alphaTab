@@ -68,6 +68,29 @@ export class SustainPedalMarker {
 }
 
 /**
+ * A clef change which happens within a bar (not at its start).
+ * @json
+ * @json_strict
+ * @public
+ */
+export class BarClefChange {
+    /**
+     * The position within the bar (in midi ticks, relative to the bar start) at which the new clef applies.
+     */
+    public displayStart: number = 0;
+
+    /**
+     * The new clef.
+     */
+    public clef: Clef = Clef.G2;
+
+    /**
+     * The ottava applied to the new clef.
+     */
+    public clefOttava: Ottavia = Ottavia.Regular;
+}
+
+/**
  * Lists all graphical sub elements within a {@link Bar} which can be styled via {@link Bar.style}
  * @public
  */
@@ -273,6 +296,57 @@ export class Bar {
     public clefOttava: Ottavia = Ottavia.Regular;
 
     /**
+     * The clef changes within this bar, sorted by their position.
+     * {@link clef} applies until the first change.
+     */
+    public clefChanges: BarClefChange[] = [];
+
+    /**
+     * Gets the clef in effect at the given position (in midi ticks, relative to the bar start).
+     */
+    public getClefAt(displayStart: number): Clef {
+        const change = this._getClefChangeAt(displayStart);
+        return change ? change.clef : this.clef;
+    }
+
+    /**
+     * Gets the clef ottava in effect at the given position (in midi ticks, relative to the bar start).
+     */
+    public getClefOttavaAt(displayStart: number): Ottavia {
+        const change = this._getClefChangeAt(displayStart);
+        return change ? change.clefOttava : this.clefOttava;
+    }
+
+    /**
+     * Gets the clef in effect at the end of this bar.
+     * @json_ignore
+     */
+    public get endClef(): Clef {
+        return this.clefChanges.length > 0 ? this.clefChanges[this.clefChanges.length - 1].clef : this.clef;
+    }
+
+    /**
+     * Gets the clef ottava in effect at the end of this bar.
+     * @json_ignore
+     */
+    public get endClefOttava(): Ottavia {
+        return this.clefChanges.length > 0
+            ? this.clefChanges[this.clefChanges.length - 1].clefOttava
+            : this.clefOttava;
+    }
+
+    private _getClefChangeAt(displayStart: number): BarClefChange | null {
+        let result: BarClefChange | null = null;
+        for (const change of this.clefChanges) {
+            if (change.displayStart > displayStart) {
+                break;
+            }
+            result = change;
+        }
+        return result;
+    }
+
+    /**
      * Gets or sets the reference to the parent staff.
      * @json_ignore
      */
@@ -349,8 +423,9 @@ export class Bar {
         const hasChangesToPrevious =
             this.keySignature !== this.previousBar!.keySignature ||
             this.keySignatureType !== this.previousBar!.keySignatureType ||
-            this.clef !== this.previousBar!.clef ||
-            this.clefOttava !== this.previousBar!.clefOttava;
+            this.clef !== this.previousBar!.endClef ||
+            this.clefOttava !== this.previousBar!.endClefOttava ||
+            this.clefChanges.length > 0;
         if (hasChangesToPrevious) {
             return true;
         }

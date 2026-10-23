@@ -5,6 +5,7 @@ export {
     Bar,
     SustainPedalMarkerType,
     SustainPedalMarker,
+    BarClefChange,
     BarSubElement,
     BarStyle,
     BarLineStyle

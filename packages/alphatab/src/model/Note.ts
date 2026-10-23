@@ -795,7 +795,7 @@ export class Note {
                 noteValue += 24;
                 break;
         }
-        switch (this.beat.voice.bar.clefOttava) {
+        switch (this.beat.voice.bar.getClefOttavaAt(this.beat.displayStart)) {
             case Ottavia._15ma:
                 noteValue -= 24;
                 break;

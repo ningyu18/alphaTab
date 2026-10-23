@@ -5,7 +5,13 @@ import { Logger } from '@coderline/alphatab/Logger';
 import { MidiUtils } from '@coderline/alphatab/midi/MidiUtils';
 import { AccentuationType } from '@coderline/alphatab/model/AccentuationType';
 import { Automation, AutomationType } from '@coderline/alphatab/model/Automation';
-import { Bar, BarLineStyle, SustainPedalMarkerType, SustainPedalMarker } from '@coderline/alphatab/model/Bar';
+import {
+    Bar,
+    BarClefChange,
+    BarLineStyle,
+    SustainPedalMarkerType,
+    SustainPedalMarker
+} from '@coderline/alphatab/model/Bar';
 import { Beat, BeatBeamingMode } from '@coderline/alphatab/model/Beat';
 import { BendPoint } from '@coderline/alphatab/model/BendPoint';
 import { BrushType } from '@coderline/alphatab/model/BrushType';
@@ -1771,7 +1777,12 @@ export class MusicXmlImporter extends ScoreImporter {
                     // case 'time': Not supported
                     // case 'part-symbol': Not supported
                     // case 'instruments': Ignored
-                    // case 'clef': Not supported
+                    case 'clef':
+                        staffIndex = Number.parseInt(c.getAttribute('number', '1'), 10) - 1;
+                        staff = this._getOrCreateStaff(track, staffIndex);
+                        bar = this._getOrCreateBar(staff, masterBar);
+                        this._parseMidBarClef(c, bar);
+                        break;
                     // case 'staff-details': Not supported
                     // case 'transpose': Not supported
                     // case 'for-part': not supported
@@ -1915,6 +1926,38 @@ export class MusicXmlImporter extends ScoreImporter {
         }
         const tuning: number = ModelUtils.getTuningForText(tuningStep + tuningOctave) + tuningAlter;
         staff.tuning[staff.tuning.length - line] = tuning;
+    }
+
+    private _parseMidBarClef(element: XmlNode, bar: Bar): void {
+        // parse into a scratch bar to reuse the clef parsing, then record it as a change at the current position
+        const parsed = new Bar();
+        parsed.staff = bar.staff;
+        this._parseClef(element, parsed);
+
+        const displayStart = this._musicalPosition;
+        // a clef change at the very start (e.g. after a backup to the bar start) replaces the bar clef
+        if (displayStart <= 0) {
+            bar.clef = parsed.clef;
+            bar.clefOttava = parsed.clefOttava;
+            return;
+        }
+
+        const changes = bar.clefChanges;
+        let index = changes.length;
+        while (index > 0 && changes[index - 1].displayStart > displayStart) {
+            index--;
+        }
+        if (index > 0 && changes[index - 1].displayStart === displayStart) {
+            changes[index - 1].clef = parsed.clef;
+            changes[index - 1].clefOttava = parsed.clefOttava;
+            return;
+        }
+
+        const change = new BarClefChange();
+        change.displayStart = displayStart;
+        change.clef = parsed.clef;
+        change.clefOttava = parsed.clefOttava;
+        changes.splice(index, 0, change);
     }
 
     private _parseClef(element: XmlNode, bar: Bar): void {
@@ -2428,8 +2471,8 @@ export class MusicXmlImporter extends ScoreImporter {
             staff.addBar(newBar);
 
             if (newBar.previousBar) {
-                newBar.clef = newBar.previousBar.clef;
-                newBar.clefOttava = newBar.previousBar.clefOttava;
+                newBar.clef = newBar.previousBar.endClef;
+                newBar.clefOttava = newBar.previousBar.endClefOttava;
                 newBar.keySignature = newBar.previousBar!.keySignature;
                 newBar.keySignatureType = newBar.previousBar!.keySignatureType;
             }

@@ -1,4 +1,5 @@
 import { BendType } from '@coderline/alphatab/model/BendType';
+import { Clef } from '@coderline/alphatab/model/Clef';
 import { JsonConverter } from '@coderline/alphatab/model/JsonConverter';
 import { BarNumberDisplay } from '@coderline/alphatab/model/RenderStylesheet';
 import type { Score } from '@coderline/alphatab/model/Score';
@@ -338,5 +339,26 @@ describe('MusicXmlImporterTests', () => {
 
         // score-level layout should also be populated for multi-track rendering
         expect(score.systemsLayout).to.deep.equal([4, 4]);
+    });
+
+    it('midbar-clef-change', async () => {
+        const score = await MusicXmlImporterTestHelper.testReferenceFile('test-data/musicxml4/midbar-clef-change.xml');
+        const bars = score.tracks[0].staves[0].bars;
+
+        // bar 1 starts in bass clef and switches to treble clef before the third beat
+        expect(bars[0].clef).to.equal(Clef.F4);
+        expect(bars[0].clefChanges.length).to.equal(1);
+        const beats = bars[0].voices[0].beats;
+        expect(bars[0].getClefAt(beats[1].displayStart)).to.equal(Clef.F4);
+        expect(bars[0].getClefAt(beats[2].displayStart)).to.equal(Clef.G2);
+        expect(bars[0].getClefAt(beats[3].displayStart)).to.equal(Clef.G2);
+        expect(bars[0].endClef).to.equal(Clef.G2);
+
+        // bar 2 has no clef of its own and continues in the clef in effect at the end of bar 1
+        expect(bars[1].clef).to.equal(Clef.G2);
+        expect(bars[1].clefChanges.length).to.equal(0);
+
+        // bar 3 switches back
+        expect(bars[2].clef).to.equal(Clef.F4);
     });
 });

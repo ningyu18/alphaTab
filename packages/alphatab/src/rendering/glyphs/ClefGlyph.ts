@@ -15,8 +15,8 @@ export class ClefGlyph extends MusicFontGlyph {
     private _clefOttava: Ottavia;
     private _ottavaGlyph?: MusicFontGlyph;
 
-    public constructor(x: number, y: number, clef: Clef, clefOttava: Ottavia) {
-        super(x, y, 1, ClefGlyph._getSymbol(clef, clefOttava));
+    public constructor(x: number, y: number, clef: Clef, clefOttava: Ottavia, scale: number = 1) {
+        super(x, y, scale, ClefGlyph._getSymbol(clef, clefOttava));
         this._clef = clef;
         this._clefOttava = clefOttava;
     }
@@ -49,7 +49,7 @@ export class ClefGlyph extends MusicFontGlyph {
     public override doLayout(): void {
         this.center = true;
         super.doLayout();
-        this.width = this.renderer.smuflMetrics.glyphWidths.get(MusicFontSymbol.GClef)!;
+        this.width = this.renderer.smuflMetrics.glyphWidths.get(MusicFontSymbol.GClef)! * this.glyphScale;
         this.offsetX = this.width / 2;
 
         this._ottavaGlyph = undefined;
@@ -87,11 +87,12 @@ export class ClefGlyph extends MusicFontGlyph {
                 return;
         }
         const ottavaX = this.width / 2;
-        const ottavaY = top
-            ? this.renderer.smuflMetrics.glyphTop.get(this.symbol)!
-            : this.renderer.smuflMetrics.glyphBottom.get(this.symbol)! -
-              this.renderer.smuflMetrics.glyphHeights.get(ottavaSymbol)!;
-        this._ottavaGlyph = new MusicFontGlyph(ottavaX, -ottavaY, 1, ottavaSymbol);
+        const ottavaY =
+            (top
+                ? this.renderer.smuflMetrics.glyphTop.get(this.symbol)!
+                : this.renderer.smuflMetrics.glyphBottom.get(this.symbol)! -
+                  this.renderer.smuflMetrics.glyphHeights.get(ottavaSymbol)!) * this.glyphScale;
+        this._ottavaGlyph = new MusicFontGlyph(ottavaX, -ottavaY, this.glyphScale, ottavaSymbol);
         this._ottavaGlyph!.center = true;
         this._ottavaGlyph!.renderer = this.renderer;
         this._ottavaGlyph!.doLayout();
