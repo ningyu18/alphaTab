@@ -231,9 +231,53 @@ export class MusicXmlImporter extends ScoreImporter {
         this._buildSystemsLayoutFromLineBreaks();
         ModelUtils.consolidate(this._score);
         this._score.finish(this.settings);
+        this._detectImplicitAnacrusis();
         this._score.rebuildRepeatGroups();
 
         return this._score;
+    }
+
+    /**
+     * Marks a short first measure as an anacrusis (pickup) even when it lacks `implicit="yes"`.
+     *
+     * Many exporters (e.g. MuseScore when the pickup still counts as measure 1) write a pickup
+     * measure without the `implicit` attribute. Without the anacrusis flag the bar is played with
+     * the full time-signature duration, leaving a gap of silence before the second bar.
+     * A first measure (of a multi-measure score) whose content is shorter than its time signature
+     * is practically always a pickup.
+     *
+     * Runs after `score.finish()` because bar content durations need the beat playback positions,
+     * and then re-applies the masterbar starts (as `MasterBar.finish` does) for the shortened bar.
+     */
+    private _detectImplicitAnacrusis(): void {
+        // a pickup leads into a following bar; a lone short bar is just a fragment
+        if (this._score.masterBars.length < 2) {
+            return;
+        }
+        const masterBar = this._score.masterBars[0];
+        if (masterBar.isAnacrusis || masterBar.isFreeTime) {
+            return;
+        }
+
+        let contentDuration = 0;
+        for (const track of this._score.tracks) {
+            for (const staff of track.staves) {
+                if (staff.bars.length > 0) {
+                    const barDuration = staff.bars[0].calculateDuration();
+                    if (barDuration > contentDuration) {
+                        contentDuration = barDuration;
+                    }
+                }
+            }
+        }
+
+        if (contentDuration > 0 && contentDuration < masterBar.calculateDuration(false)) {
+            masterBar.isAnacrusis = true;
+            for (let i = 1; i < this._score.masterBars.length; i++) {
+                const mb = this._score.masterBars[i];
+                mb.start = mb.previousMasterBar!.start + mb.previousMasterBar!.calculateDuration();
+            }
+        }
     }
 
     /**

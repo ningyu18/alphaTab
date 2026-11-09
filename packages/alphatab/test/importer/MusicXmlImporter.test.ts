@@ -236,6 +236,22 @@ describe('MusicXmlImporterTests', () => {
         expect(score).toMatchSnapshot();
     });
 
+    it('partwise-anacrusis-unmarked', async () => {
+        // a short first measure without implicit="yes" is still a pickup
+        const score = await MusicXmlImporterTestHelper.loadFile('test-data/musicxml4/partwise-anacrusis-unmarked.xml');
+        expect(score.masterBars[0].isAnacrusis).to.be.true;
+        expect(score.masterBars[0].calculateDuration()).to.equal(480);
+        expect(score.masterBars[1].isAnacrusis).to.be.false;
+        expect(score.masterBars[1].start).to.equal(480);
+        expect(score.masterBars[2].start).to.equal(480 + 1920);
+        expect(score.tracks[0].staves[0].bars[1].voices[0].beats[0].absolutePlaybackStart).to.equal(480);
+    });
+
+    it('full-first-measure-not-anacrusis', async () => {
+        const score = await MusicXmlImporterTestHelper.loadFile('test-data/musicxml4/timewise-basic.xml');
+        expect(score.masterBars[0].isAnacrusis).to.be.false;
+    });
+
     it('timewise-anacrusis', async () => {
         const score = await MusicXmlImporterTestHelper.loadFile('test-data/musicxml4/timewise-anacrusis.xml');
         expect(score).toMatchSnapshot();
