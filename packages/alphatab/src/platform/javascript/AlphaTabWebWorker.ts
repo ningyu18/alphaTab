@@ -84,7 +84,7 @@ export class AlphaTabWebWorker {
                 this._updateFontSizes(data.fontSizes);
                 const score: any =
                     data.score == null ? null : JsonConverter.jsObjectToScore(data.score, this._renderer.settings);
-                this._renderMultiple(score, data.trackIndexes);
+                this._renderMultiple(score, data.trackIndexes, data.renderHints);
                 break;
             case 'alphaTab.updateSettings':
                 this._updateSettings(data.settings);
