@@ -3859,7 +3859,9 @@ export class MusicXmlImporter extends ScoreImporter {
                 context.tieStartIds.delete(number);
                 context.tieStarts.delete(note);
             } else {
-                const realValue = this._calculatePitchedNoteValue(note);
+                // the note being parsed is not transposed yet (that happens at the end
+                // of its <note>), while the tie starts already are
+                const realValue = this._calculatePitchedNoteValue(note) + context.transpose;
                 for (const t of context.tieStarts) {
                     if (this._calculatePitchedNoteValue(t) === realValue) {
                         tieOrigin = t;

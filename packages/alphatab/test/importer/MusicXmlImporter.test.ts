@@ -377,4 +377,15 @@ describe('MusicXmlImporterTests', () => {
         // bar 3 switches back
         expect(bars[2].clef).to.equal(Clef.F4);
     });
+
+    it('tie-in-transposed-part', async () => {
+        // the part sounds an octave lower than written; the tie must still connect
+        const score = await MusicXmlImporterTestHelper.loadFile('test-data/musicxml4/tie-transposed.xml');
+        const beats = score.tracks[0].staves[0].bars[0].voices[0].beats;
+        expect(beats[0].notes[0].realValue).to.equal(beats[1].notes[0].realValue);
+        expect(beats[0].notes[0].isTieOrigin).to.be.true;
+        expect(beats[1].notes[0].isTieDestination).to.be.true;
+        expect(beats[1].notes[0].tieOrigin).to.equal(beats[0].notes[0]);
+        expect(beats[2].notes[0].isTieDestination).to.be.false;
+    });
 });
