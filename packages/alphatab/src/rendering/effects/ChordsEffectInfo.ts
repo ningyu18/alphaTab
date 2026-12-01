@@ -22,7 +22,9 @@ export class ChordsEffectInfo extends EffectInfo {
     }
 
     public get canShareBand(): boolean {
-        return true;
+        // chord symbols keep a row of their own next to the staff: a section marker, text or
+        // direction on the same beat would otherwise be drawn on top of the chord name
+        return false;
     }
 
     public get sizingMode(): EffectBarGlyphSizing {
