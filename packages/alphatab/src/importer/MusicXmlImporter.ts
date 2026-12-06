@@ -1513,16 +1513,27 @@ export class MusicXmlImporter extends ScoreImporter {
         const chord = new Chord();
         let degreeParenthesis = false;
         let degree = '';
+        let bass = '';
+        let noChord = false;
         for (const childNode of element.childElements()) {
             switch (childNode.localName) {
                 case 'root':
                     chord.name = this._parseHarmonyRoot(childNode);
                     break;
                 case 'kind':
-                    chord.name = chord.name + this._parseHarmonyKind(childNode);
+                    // kind "none" (N.C.) names no chord: the root is only there because the schema requires one
+                    if (childNode.innerText.trim() === 'none') {
+                        noChord = true;
+                        chord.name = childNode.getAttribute('text') || 'N.C.';
+                    } else {
+                        chord.name = chord.name + this._parseHarmonyKind(childNode);
+                    }
                     if (childNode.getAttribute('parentheses-degrees', 'no') === 'yes') {
                         degreeParenthesis = true;
                     }
+                    break;
+                case 'bass':
+                    bass = this._parseHarmonyRoot(childNode, 'bass');
                     break;
                 case 'frame':
                     this._parseHarmonyFrame(childNode, chord);
@@ -1533,8 +1544,12 @@ export class MusicXmlImporter extends ScoreImporter {
             }
         }
 
-        if (degree) {
+        if (degree && !noChord) {
             chord.name += degreeParenthesis ? `(${degree})` : degree;
+        }
+
+        if (bass && !noChord) {
+            chord.name += `/${bass}`;
         }
 
         if (element.getAttribute('print-frame', 'no') === 'yes') {
@@ -1551,6 +1566,11 @@ export class MusicXmlImporter extends ScoreImporter {
         }
     }
 
+    /**
+     * A <degree> as it is printed, e.g. "add6", "#5" or "no3". A text attribute on
+     * <degree-value> or <degree-type> is printed instead of the element's own value,
+     * even when it is empty (then that part is not printed at all).
+     */
     private _parseDegree(element: XmlNode) {
         let value = '';
         let alter = '';
@@ -1558,54 +1578,81 @@ export class MusicXmlImporter extends ScoreImporter {
         for (const c of element.childElements()) {
             switch (c.localName) {
                 case 'degree-value':
-                    value = c.innerText;
+                    value = c.attributes.has('text') ? c.getAttribute('text') : c.innerText.trim();
                     break;
                 case 'degree-alter':
-                    switch (c.innerText) {
-                        case '-1':
-                            alter = '♭';
+                    switch (Number.parseFloat(c.innerText)) {
+                        case -2:
+                            alter = 'bb';
                             break;
-                        case '1':
-                            alter = '♯';
+                        case -1:
+                            alter = 'b';
+                            break;
+                        case 1:
+                            alter = '#';
+                            break;
+                        case 2:
+                            alter = '##';
                             break;
                     }
                     break;
                 case 'degree-type':
-                    type += c.getAttribute('text', '');
+                    if (c.attributes.has('text')) {
+                        type = c.getAttribute('text');
+                    } else {
+                        switch (c.innerText.trim()) {
+                            case 'add':
+                                type = 'add';
+                                break;
+                            case 'subtract':
+                                type = 'no';
+                                break;
+                            default:
+                                // alter: the alteration alone, e.g. "#5"
+                                type = '';
+                                break;
+                        }
+                    }
                     break;
             }
         }
 
+        // A degree whose value is not printed is not printed at all (e.g. the 7 of a "7sus4" kind).
+        if (!value) {
+            return '';
+        }
         return `${type}${alter}${value}`;
     }
 
-    private _parseHarmonyRoot(element: XmlNode): string {
+    /**
+     * The note of a <root> (or, with prefix 'bass', of a <bass>): its step and alter, e.g. "Eb".
+     */
+    private _parseHarmonyRoot(element: XmlNode, prefix: string = 'root'): string {
         let rootStep: string = '';
         let rootAlter: string = '';
+        const stepName: string = prefix + '-step';
+        const alterName: string = prefix + '-alter';
         for (const c of element.childElements()) {
-            switch (c.localName) {
-                case 'root-step':
-                    rootStep = c.innerText;
-                    break;
-                case 'root-alter':
-                    switch (Number.parseFloat(c.innerText)) {
-                        case -2:
-                            rootAlter = 'bb';
-                            break;
-                        case -1:
-                            rootAlter = 'b';
-                            break;
-                        case 0:
-                            rootAlter = '';
-                            break;
-                        case 1:
-                            rootAlter = '#';
-                            break;
-                        case 2:
-                            rootAlter = '##';
-                            break;
-                    }
-                    break;
+            if (c.localName === stepName) {
+                rootStep = c.innerText.trim();
+            } else if (c.localName === alterName) {
+                switch (Number.parseFloat(c.innerText)) {
+                    case -2:
+                        rootAlter = 'bb';
+                        break;
+                    case -1:
+                        rootAlter = 'b';
+                        break;
+                    case 0:
+                        rootAlter = '';
+                        break;
+                    case 1:
+                        rootAlter = '#';
+                        break;
+                    case 2:
+                        rootAlter = '##';
+                        break;
+                }
             }
         }
         return rootStep + rootAlter;
