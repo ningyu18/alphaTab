@@ -289,6 +289,9 @@ export class AlphaSynthWebWorkerApi implements IAlphaSynth {
     }
 
     public playOneTimeMidiFile(midi: MidiFile): void {
+        // As in play(): resume the audio context while still in the user's gesture.
+        // Safari on iOS refuses a resume that comes later, from the worker's answer.
+        this._output.activate();
         this._synth.postMessage({
             cmd: 'alphaSynth.playOneTimeMidiFile',
             midi: JsonConverter.midiFileToJsObject(Environment.prepareForPostMessage(midi))
