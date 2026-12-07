@@ -247,8 +247,10 @@ export class AlphaSynthBase implements IAlphaSynth {
     }
 
     protected onSampleRequest() {
+        // A one-time midi (playBeat, playNote, playOneTimeMidiFile) plays while the
+        // player stays paused: it does not report a change of state.
         if (
-            this.state === PlayerState.Playing &&
+            (this.state === PlayerState.Playing || this.sequencer.isPlayingOneTimeMidi) &&
             (!this.sequencer.isFinished || this.synthesizer.activeVoiceCount > 0)
         ) {
             let samples: Float32Array = new Float32Array(
