@@ -1452,7 +1452,8 @@ export class MusicXmlImporter extends ScoreImporter {
     private _nextBeatCrescendo: CrescendoType | null = null;
     private _nextBeatLetRing: boolean = false;
     private _nextBeatPalmMute: boolean = false;
-    private _nextBeatOttavia: Ottavia | null = null;
+    // Octave shifts apply to the staff their direction names, not to the whole part.
+    private _ottaviaByStaff = new Map<Staff, Ottavia>();
     private _nextBeatText: string | null = null;
 
     private _parseSoundMidiInstrument(element: XmlNode, _masterBar: MasterBar) {
@@ -2350,7 +2351,12 @@ export class MusicXmlImporter extends ScoreImporter {
                     this._parseMetronome(direction, masterBar, getRatioPosition());
                     break;
                 case 'octave-shift':
-                    this._nextBeatOttavia = this._parseOctaveShift(direction);
+                    if (staff) {
+                        const ottavia = this._parseOctaveShift(direction, this._ottaviaByStaff.get(staff) ?? null);
+                        if (ottavia !== null) {
+                            this._ottaviaByStaff.set(staff, ottavia);
+                        }
+                    }
                     break;
                 // case 'harp-pedals': Not supported
                 // case 'damp': Not supported
@@ -2371,7 +2377,7 @@ export class MusicXmlImporter extends ScoreImporter {
             this._nextBeatText = previousWords;
         }
     }
-    private _parseOctaveShift(element: XmlNode): Ottavia | null {
+    private _parseOctaveShift(element: XmlNode, current: Ottavia | null): Ottavia | null {
         const type = element.getAttribute('type');
         const size = Number.parseInt(element.getAttribute('size', '8'), 10);
 
@@ -2385,7 +2391,7 @@ export class MusicXmlImporter extends ScoreImporter {
                     case 'stop':
                         return Ottavia.Regular;
                     case 'continue':
-                        return this._nextBeatOttavia;
+                        return current;
                 }
                 break;
             case 8:
@@ -2397,7 +2403,7 @@ export class MusicXmlImporter extends ScoreImporter {
                     case 'stop':
                         return Ottavia.Regular;
                     case 'continue':
-                        return this._nextBeatOttavia;
+                        return current;
                 }
                 break;
         }
@@ -2756,9 +2762,9 @@ export class MusicXmlImporter extends ScoreImporter {
                 newBeat.crescendo = crescendo;
             }
 
-            const ottavia = this._nextBeatOttavia;
+            const ottavia = this._ottaviaByStaff.get(voice.bar.staff);
             // Don't set until 'stop'
-            if (ottavia !== null) {
+            if (ottavia !== undefined) {
                 newBeat.ottava = ottavia;
             }
 

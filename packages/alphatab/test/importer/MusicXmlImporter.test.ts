@@ -1,6 +1,7 @@
 import { BendType } from '@coderline/alphatab/model/BendType';
 import { Clef } from '@coderline/alphatab/model/Clef';
 import { JsonConverter } from '@coderline/alphatab/model/JsonConverter';
+import { Ottavia } from '@coderline/alphatab/model/Ottavia';
 import { BarNumberDisplay } from '@coderline/alphatab/model/RenderStylesheet';
 import type { Score } from '@coderline/alphatab/model/Score';
 import { expect } from 'chai';
@@ -387,5 +388,18 @@ describe('MusicXmlImporterTests', () => {
         expect(beats[1].notes[0].isTieDestination).to.be.true;
         expect(beats[1].notes[0].tieOrigin).to.equal(beats[0].notes[0]);
         expect(beats[2].notes[0].isTieDestination).to.be.false;
+    });
+
+    it('octave-shift-per-staff', async () => {
+        // the 8va is written on the upper staff only; the lower staff stays at pitch
+        const score = await MusicXmlImporterTestHelper.loadFile('test-data/musicxml4/octave-shift-per-staff.xml');
+        const [upper, lower] = score.tracks[0].staves;
+        const ottavas = (bar: (typeof upper.bars)[0]) =>
+            bar.voices.flatMap(v => v.beats.filter(b => !b.isEmpty).map(b => b.ottava));
+
+        expect(ottavas(upper.bars[0])).to.deep.equal([Ottavia.Regular, Ottavia._8va]);
+        expect(ottavas(upper.bars[1])).to.deep.equal([Ottavia._8va, Ottavia.Regular]);
+        expect(ottavas(lower.bars[0])).to.deep.equal([Ottavia.Regular, Ottavia.Regular]);
+        expect(ottavas(lower.bars[1])).to.deep.equal([Ottavia.Regular]);
     });
 });
